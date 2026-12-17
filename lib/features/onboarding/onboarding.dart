@@ -12,59 +12,60 @@ class WelcomeScreen extends StatefulWidget {
 }
 class _WelcomeScreenState extends State<WelcomeScreen> {
   final _pages = const [
-    ('A little world of discovery', 'Meet the voice-powered learning companion made for curious minds.', 'assets/robot/kairoo_front_transparent.png'),
-    ('Learning through conversation', 'Stories, questions, languages and playful discoveries, one conversation at a time.', 'assets/illustrations/kairoo_learning_adventures.png'),
-    ('You stay in control', 'Thoughtful parent settings help you shape screen-free play, privacy and quiet time.', 'assets/illustrations/kairoo_pairing.png'),
+    ('Meet KAIROO', 'A friendly, voice-led learning companion designed for curious young minds.', 'assets/robot/kairoo_front_transparent.png'),
+    ('A companion for discovery', 'A warm robot experience that invites children to ask, imagine and explore.', 'assets/illustrations/kairoo_learning_scene.png'),
+    ('Learning through conversation', 'Stories, science, numbers and languages brought to life through simple questions.', 'assets/illustrations/kairoo_learning_adventures.png'),
+    ('Made for family routines', 'Choose learning preferences, quiet hours and daily limits that suit your home.', 'assets/illustrations/kairoo_pairing.png'),
+    ('You stay in control', 'Review privacy choices, protect parent settings and shape how KAIROO fits into the day.', 'assets/robot/kairoo_front_back.png'),
   ];
   int index = 0;
   @override
   Widget build(BuildContext context) {
     final page = _pages[index];
     return Scaffold(
-      backgroundColor: KairooColors.ivory,
       body: SafeArea(child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 10, 22, 22),
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
         child: Column(children: [
           Row(children: [
-            Container(width: 34, height: 34, decoration: BoxDecoration(color: KairooColors.evergreen, borderRadius: BorderRadius.circular(11)), child: const Icon(Icons.toys_rounded, color: Colors.white, size: 19)),
+            Container(
+              width: 34, height: 34,
+              decoration: BoxDecoration(color: KairooColors.evergreen, borderRadius: BorderRadius.circular(11)),
+              child: const Icon(Icons.toys_outlined, color: KairooColors.turquoise, size: 19),
+            ),
             const SizedBox(width: 10),
-            const Text('KAIROO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2.4, color: KairooColors.evergreen, fontSize: 14)),
+            const Text('KAIROO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2.4, color: KairooColors.evergreen, fontSize: 13)),
             const Spacer(),
-            TextButton(onPressed: () => context.go('/signin'), child: const Text('Skip intro')),
+            TextButton(onPressed: () => context.go('/signin'), child: const Text('Skip')),
           ]),
           Expanded(child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 360),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: SlideTransition(position: Tween<Offset>(begin: const Offset(.04, .02), end: Offset.zero).animate(animation), child: child)),
-            child: Column(key: ValueKey(index), children: [
+            duration: const Duration(milliseconds: 300),
+            child: Column(key: ValueKey(index), mainAxisAlignment: MainAxisAlignment.center, children: [
               Expanded(child: Container(
                 width: double.infinity,
-                margin: const EdgeInsets.only(top: 18, bottom: 24),
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(color: index == 1 ? const Color(0xFFEAF2E9) : KairooColors.mint, borderRadius: BorderRadius.circular(26)),
-                child: Stack(children: [
-                  Positioned(top: 8, right: 8, child: Container(width: 54, height: 54, decoration: BoxDecoration(color: Colors.white.withOpacity(.58), shape: BoxShape.circle))),
-                  Center(child: Image.asset(page.$3, fit: BoxFit.contain)),
-                  Positioned(left: 4, bottom: 4, child: Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7), decoration: BoxDecoration(color: Colors.white.withOpacity(.88), borderRadius: BorderRadius.circular(10)), child: Text('MADE FOR CURIOUS MINDS', style: TextStyle(fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w800, color: KairooColors.evergreen)))),
-                ]),
+                margin: const EdgeInsets.only(top: 16, bottom: 22),
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(color: KairooColors.paleMint, borderRadius: BorderRadius.circular(25)),
+                child: Image.asset(page.$3, fit: BoxFit.contain),
               )),
               Text(page.$1, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
-              const SizedBox(height: 11),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text(page.$2, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: KairooColors.muted))),
-              const SizedBox(height: 25),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(page.$2, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: KairooColors.muted)),
+              ),
+              const SizedBox(height: 18),
             ]),
           )),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(3, (i) => AnimatedContainer(
-            duration: const Duration(milliseconds: 220), margin: const EdgeInsets.symmetric(horizontal: 4),
-            width: i == index ? 24 : 7, height: 7,
-            decoration: BoxDecoration(color: i == index ? KairooColors.teal : const Color(0xFFD7E1DB), borderRadius: BorderRadius.circular(8)),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(_pages.length, (i) => AnimatedContainer(
+            duration: const Duration(milliseconds: 200), margin: const EdgeInsets.symmetric(horizontal: 4),
+            width: i == index ? 22 : 7, height: 7,
+            decoration: BoxDecoration(color: i == index ? KairooColors.teal : KairooColors.line, borderRadius: BorderRadius.circular(8)),
           ))),
-          const SizedBox(height: 20),
-          PrimaryButton(index == 2 ? 'Get started' : 'Continue', icon: index == 2 ? Icons.arrow_forward_rounded : null, onPressed: () {
-            if (index == 2) { context.go('/signin'); } else { setState(() => index++); }
+          const SizedBox(height: 22),
+          PrimaryButton(index == 2 ? 'Get started' : 'Continue', onPressed: () {
+            if (index == _pages.length - 1) { context.go('/signin'); } else { setState(() => index++); }
           }),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           if (index > 0) TextButton(onPressed: () => setState(() => index--), child: const Text('Back')),
         ]),
       )),
@@ -94,7 +95,7 @@ class _SignInScreenState extends State<SignInScreen> {
 
   void _continue() {
     if (formKey.currentState?.validate() ?? false) {
-      context.go('/parent-gate');
+      context.go('/parent-profile');
     }
   }
 
@@ -170,6 +171,58 @@ class _SignInScreenState extends State<SignInScreen> {
           ]),
         ),
       );
+}
+
+class ParentProfileSetupScreen extends StatefulWidget {
+  const ParentProfileSetupScreen({super.key});
+  @override
+  State<ParentProfileSetupScreen> createState() => _ParentProfileSetupScreenState();
+}
+
+class _ParentProfileSetupScreenState extends State<ParentProfileSetupScreen> {
+  final name = TextEditingController();
+  final email = TextEditingController();
+  final service = DemoService();
+  bool saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    service.parentProfile().then((value) {
+      if (!mounted) return;
+      name.text = value['name'] ?? '';
+      email.text = value['email'] ?? '';
+    });
+  }
+
+  @override
+  void dispose() { name.dispose(); email.dispose(); super.dispose(); }
+
+  Future<void> _continue() async {
+    if (name.text.trim().length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter your name to continue.')));
+      return;
+    }
+    setState(() => saving = true);
+    await service.saveParentProfile(name: name.text.trim(), email: email.text.trim());
+    if (mounted) context.go('/parent-gate');
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Parent profile')),
+    body: ListView(padding: const EdgeInsets.all(24), children: [
+      Container(width: 58, height: 58, decoration: BoxDecoration(color: KairooColors.mint, borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.family_restroom_outlined, color: KairooColors.evergreen, size: 29)),
+      const SizedBox(height: 20), Text('A little about you', style: Theme.of(context).textTheme.headlineMedium),
+      const SizedBox(height: 8), const Text('Set up the parent profile used by this local demo. Account verification and cloud profile sync are not connected.'),
+      const SizedBox(height: 22),
+      TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Parent name', prefixIcon: Icon(Icons.person_outline))),
+      const SizedBox(height: 14),
+      TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email address (optional)', prefixIcon: Icon(Icons.mail_outline))),
+      const SizedBox(height: 22), PrimaryButton(saving ? 'Saving profile…' : 'Continue', onPressed: saving ? null : _continue),
+      const SizedBox(height: 8), const Text('Your parent profile stays on this device in the demo build.', style: TextStyle(fontSize: 11, color: KairooColors.muted)),
+    ]),
+  );
 }
 
 class ChildSetupScreen extends StatefulWidget {

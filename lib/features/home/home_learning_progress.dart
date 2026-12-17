@@ -11,103 +11,192 @@ const robot = 'assets/robot/kairoo_front_transparent.png';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
+
   @override
-  Widget build(BuildContext context) => ScreenFrame(title: 'Your family, in sync', subtitle: 'A little progress every day',
+  Widget build(BuildContext context) => ScreenFrame(
+    title: 'Good morning',
+    subtitle: 'A little learning goes a long way.',
     actions: const [_NotificationBell()],
     child: PageBody(children: [
-      Surface(color: KairooColors.evergreen, padding: const EdgeInsets.fromLTRB(19, 19, 10, 17), child: Column(children: [
-        Row(children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [Container(width: 7, height: 7, decoration: const BoxDecoration(color: Color(0xFF83D2CC), shape: BoxShape.circle)), const SizedBox(width: 7), const Text('YOUR KAIROO COMPANION', style: TextStyle(color: KairooColors.turquoise, fontSize: 9, letterSpacing: 1.35, fontWeight: FontWeight.w800))]),
-            const SizedBox(height: 10),
-            const Text('Ready for\na curious day?', style: TextStyle(color: Colors.white, fontSize: 24, height: 1.12, letterSpacing: -.5, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 7),
-            const StatusDot('Demo mode · toy not connected', active: false),
-            const SizedBox(height: 15),
-            Row(children: const [Icon(Icons.battery_5_bar, color: KairooColors.turquoise, size: 18), SizedBox(width: 6), Text('64% battery · sample', style: TextStyle(color: Colors.white70, fontSize: 12))]),
-            const SizedBox(height: 14),
-            OutlinedButton.icon(onPressed: () => context.go('/device'), icon: const Icon(Icons.arrow_forward_rounded, size: 15), label: const Text('Explore Kairoo'), style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38), padding: const EdgeInsets.symmetric(horizontal: 12))),
-          ])),
-          SizedBox(width: 142, height: 190, child: Image.asset(robot, fit: BoxFit.contain)),
-        ]),
-      ])),
+      Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: KairooColors.evergreen,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -34, top: -34,
+              child: Container(
+                width: 170, height: 170,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withOpacity(.075), width: 24),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(19, 19, 12, 17),
+              child: Row(
+                children: [
+                  Expanded(child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        Container(width: 6, height: 6, decoration: const BoxDecoration(color: KairooColors.turquoise, shape: BoxShape.circle)),
+                        const SizedBox(width: 7),
+                        const Text('YOUR FAMILY COMPANION', style: TextStyle(color: KairooColors.turquoise, fontSize: 9, letterSpacing: 1.35, fontWeight: FontWeight.w800)),
+                      ]),
+                      const SizedBox(height: 11),
+                      const Text('Hello, Kairoo.', style: TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -.6)),
+                      const SizedBox(height: 6),
+                      const Text('Ready for a curious day?', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(9)),
+                        child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.circle, size: 7, color: KairooColors.yellow),
+                          SizedBox(width: 7),
+                          Text('Demo mode · robot not connected', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600)),
+                        ]),
+                      ),
+                      const SizedBox(height: 15),
+                      OutlinedButton.icon(
+                        onPressed: () => context.go('/device'),
+                        icon: const Icon(Icons.settings_rounded, size: 15),
+                        label: const Text('Device details'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: BorderSide(color: Colors.white.withOpacity(.38)),
+                          minimumSize: const Size(0, 39),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  )),
+                  SizedBox(
+                    width: 132, height: 178,
+                    child: Image.asset(robot, fit: BoxFit.contain, alignment: Alignment.center),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
       Row(children: [
-        Expanded(child: _quick(context, Icons.chat_bubble_outline, 'Try playroom', '/playroom')) ,
+        Expanded(child: _quick(context, Icons.chat_bubble_outline_rounded, 'Try playroom', 'Chat with demo Kairoo', '/playroom')),
         const SizedBox(width: 10),
-        Expanded(child: _quick(context, Icons.science_outlined, 'Demo lab', '/demo-lab')),
+        Expanded(child: _quick(context, Icons.science_outlined, 'Demo lab', 'Set up test data', '/demo-lab')),
       ]),
+      const SectionTitle('Your family at a glance'),
       Row(children: [
-        Expanded(child: _quick(context, Icons.tune, 'Parent controls', '/controls')),
+        Expanded(child: _statTile('17 min', 'Learning today', Icons.schedule_rounded, KairooColors.paleMint)),
         const SizedBox(width: 10),
-        Expanded(child: _quick(context, Icons.remove_red_eye_outlined, 'Expressions', '/expressions')),
-      ]),
-      Row(children: [
-        Expanded(child: _quick(context, Icons.auto_stories_outlined, 'Learning', '/learn')),
+        Expanded(child: _statTile('2', 'Activities', Icons.auto_awesome_rounded, const Color(0xFFFAF0D9))),
         const SizedBox(width: 10),
-        Expanded(child: _quick(context, Icons.insights_outlined, 'Progress', '/progress')),
+        Expanded(child: _statTile('1', 'New milestone', Icons.emoji_events_outlined, const Color(0xFFF8E9E3))),
       ]),
-      const SectionTitle('Today at a glance'),
-      const Text('Illustrative sample data', style: TextStyle(color: KairooColors.muted, fontSize: 11)),
-      Row(children: [
-        Expanded(child: MetricTile('17 min', 'Learning time', Icons.schedule)),
-        SizedBox(width: 10),
-        Expanded(child: MetricTile('2', 'Activities', Icons.auto_awesome)),
-      ]),
-      SectionTitle('Recent activity', trailing: 'See all', onTap: () => context.push('/history')),
-      const Text('Sample sessions', style: TextStyle(color: KairooColors.muted, fontSize: 11)),
-      ...demoSessions.take(2).map((s) => _sessionTile(context, s)),
-      Surface(child: Row(children: [
-        const Icon(Icons.lightbulb_outline, color: KairooColors.teal),
-        const SizedBox(width: 12),
-        const Expanded(child: Text('Small moments add up. Try a short story or a curious question together today.', style: TextStyle(fontSize: 13))),
-        IconButton(onPressed: () => context.push('/learn'), icon: const Icon(Icons.arrow_forward)),
-      ])),
-      const SectionTitle('A little milestone'),
-      InkWell(onTap: () => context.push('/achievements'), child: Surface(child: Row(children: [
-        Container(width: 40, height: 40, decoration: BoxDecoration(color: KairooColors.yellow.withOpacity(0.28), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.emoji_events_outlined, color: KairooColors.evergreen)),
-        const SizedBox(width: 12),
-        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Curious mind', style: TextStyle(fontWeight: FontWeight.w800)),
-          Text('10 questions explored · sample achievement', style: TextStyle(color: KairooColors.muted, fontSize: 11)),
-        ])),
-        const Icon(Icons.chevron_right, color: KairooColors.muted),
-      ]))),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const SectionTitle('Recent activity'),
+          TextButton(
+            onPressed: () => context.push('/history'),
+            child: const Text('View history', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+      const Text('Illustrative sample sessions', style: TextStyle(color: KairooColors.muted, fontSize: 10)),
+      ...demoSessions.take(3).map((s) => _sessionTile(context, s)),
+      const SectionTitle('Keep curiosity growing'),
+      Material(
+        color: KairooColors.paleMint,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => context.push('/learn'),
+          child: Padding(
+            padding: const EdgeInsets.all(15),
+            child: Row(children: [
+              Container(width: 42, height: 42, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.lightbulb_outline_rounded, color: KairooColors.teal)),
+              const SizedBox(width: 12),
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Explore something new', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: KairooColors.ink)),
+                SizedBox(height: 3),
+                Text('Stories, science, numbers and more.', style: TextStyle(fontSize: 11, color: KairooColors.muted)),
+              ])),
+              const Icon(Icons.arrow_forward_rounded, color: KairooColors.evergreen, size: 19),
+            ]),
+          ),
+        ),
+      ),
       const SectionTitle('Parent space'),
-      SettingRow(icon: Icons.person_outline, title: 'Family profile', subtitle: 'Parent and child details', onTap: () => context.push('/profile')),
-      SettingRow(icon: Icons.settings_outlined, title: 'App settings', subtitle: 'Preferences, help and about', onTap: () => context.push('/settings')),
+      SettingRow(icon: Icons.tune_rounded, title: 'Parent controls', subtitle: 'Screen-free time, sound and quiet hours', onTap: () => context.push('/controls')),
+      SettingRow(icon: Icons.family_restroom_rounded, title: 'Family profile', subtitle: 'Child profile and language preferences', onTap: () => context.push('/profile')),
+      SettingRow(icon: Icons.settings_outlined, title: 'App settings', subtitle: 'Privacy, notifications and support', onTap: () => context.push('/settings')),
     ]),
   );
+
+  Widget _statTile(String value, String label, IconData icon, Color tint) => Container(
+      padding: const EdgeInsets.fromLTRB(11, 13, 8, 12),
+      decoration: BoxDecoration(color: KairooColors.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: KairooColors.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(width: 29, height: 29, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(9)), child: Icon(icon, size: 16, color: KairooColors.evergreen)),
+        const SizedBox(height: 10),
+        Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: KairooColors.ink)),
+        const SizedBox(height: 2),
+        Text(label, maxLines: 2, style: const TextStyle(fontSize: 9, height: 1.25, color: KairooColors.muted)),
+      ]),
+    );
 }
-Widget _quick(BuildContext c, IconData i, String t, String route) => Material(
-  color: Colors.white,
+
+Widget _quick(BuildContext c, IconData i, String t, String detail, String route) => Material(
+  color: KairooColors.paper,
   borderRadius: BorderRadius.circular(17),
   child: InkWell(
-    borderRadius: BorderRadius.circular(17), onTap: () => c.push(route),
-    child: Container(
-      padding: const EdgeInsets.fromLTRB(13, 13, 10, 13),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), border: Border.all(color: KairooColors.line)),
+    borderRadius: BorderRadius.circular(17),
+    onTap: () => c.push(route),
+    child: Padding(
+      padding: const EdgeInsets.all(14),
       child: Row(children: [
-        Container(width: 37, height: 37, decoration: BoxDecoration(color: KairooColors.mint, borderRadius: BorderRadius.circular(12)), child: Icon(i, color: KairooColors.evergreen, size: 19)),
+        Container(width: 39, height: 39, decoration: BoxDecoration(color: KairooColors.paleMint, borderRadius: BorderRadius.circular(12)), child: Icon(i, color: KairooColors.evergreen, size: 20)),
         const SizedBox(width: 10),
-        Expanded(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5, color: KairooColors.ink))),
-        const Icon(Icons.arrow_forward_ios_rounded, size: 11, color: KairooColors.muted),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: KairooColors.ink)),
+          const SizedBox(height: 3),
+          Text(detail, style: const TextStyle(fontSize: 9, color: KairooColors.muted)),
+        ])),
       ]),
     ),
   ),
 );
-Widget _sessionTile(BuildContext context, DemoSession s) => InkWell(
-  borderRadius: BorderRadius.circular(16),
-  onTap: () => context.push('/session/${demoSessions.indexOf(s)}'),
-  child: Surface(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11), child: Row(children: [
-    Container(width: 38, height: 38, decoration: BoxDecoration(color: KairooColors.mint, borderRadius: BorderRadius.circular(11)), child: const Icon(Icons.auto_stories_outlined, color: KairooColors.evergreen)),
-    const SizedBox(width: 12),
-    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(s.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-      Text('${s.day} · ${s.category}', style: const TextStyle(fontSize: 11, color: KairooColors.muted)),
-    ])),
-    Text(s.duration, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-    const SizedBox(width: 4), const Icon(Icons.chevron_right, color: KairooColors.muted, size: 18),
-  ])),
+
+Widget _sessionTile(BuildContext context, DemoSession s) => Material(
+  color: KairooColors.paper,
+  borderRadius: BorderRadius.circular(15),
+  child: InkWell(
+    borderRadius: BorderRadius.circular(15),
+    onTap: () => context.push('/session/${demoSessions.indexOf(s)}'),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      child: Row(children: [
+        Container(width: 38, height: 38, decoration: BoxDecoration(color: KairooColors.paleMint, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.auto_stories_outlined, color: KairooColors.evergreen, size: 19)),
+        const SizedBox(width: 11),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(s.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: KairooColors.ink)),
+          const SizedBox(height: 3),
+          Text('${s.day} · ${s.category}', style: const TextStyle(fontSize: 10, color: KairooColors.muted)),
+        ])),
+        Text(s.duration, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11, color: KairooColors.evergreen)),
+        const SizedBox(width: 3),
+        const Icon(Icons.chevron_right_rounded, color: KairooColors.muted, size: 18),
+      ]),
+    ),
+  ),
 );
 
 
@@ -180,7 +269,21 @@ class LearnScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ScreenFrame(title: 'Explore learning', subtitle: 'Curiosity starts with one question',
     child: PageBody(children: [
-      ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.asset('assets/illustrations/kairoo_learning_adventures.png', height: 175, width: double.infinity, fit: BoxFit.cover)),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Image.asset('assets/illustrations/kairoo_learning_adventures.png', height: 150, fit: BoxFit.cover),
+          Container(
+            color: KairooColors.evergreen,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('A WORLD OF WONDER', style: TextStyle(color: KairooColors.turquoise, fontSize: 9, letterSpacing: 1.4, fontWeight: FontWeight.w800)),
+              SizedBox(height: 5),
+              Text('Follow their curiosity.', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+            ]),
+          ),
+        ]),
+      ),
       const SectionTitle('Learning worlds'),
       ...categories.map((c) => InkWell(onTap: () => context.push('/activity/${Uri.encodeComponent(c.$1)}'),
         child: Surface(padding: const EdgeInsets.all(12), child: Row(children: [
@@ -205,14 +308,24 @@ class ProgressScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ScreenFrame(title: 'Learning progress', subtitle: 'A sample snapshot for this week',
     child: PageBody(children: [
-      Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: KairooColors.evergreen, borderRadius: BorderRadius.circular(18)), child: Row(children: const [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('TOTAL LEARNING TIME', style: TextStyle(color: KairooColors.turquoise, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
-          SizedBox(height: 8), Text('1 hr 39 min', style: TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.w800)),
-          Text('Sample data · not live analytics', style: TextStyle(color: Colors.white70, fontSize: 11)),
-        ])),
-        Icon(Icons.auto_graph, color: KairooColors.turquoise, size: 38),
-      ])),
+      Container(
+        padding: const EdgeInsets.all(19),
+        decoration: BoxDecoration(color: KairooColors.evergreen, borderRadius: BorderRadius.circular(21)),
+        child: Row(children: [
+          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('THIS WEEK', style: TextStyle(color: KairooColors.turquoise, fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.w800)),
+            SizedBox(height: 9),
+            Text('1 hr 39 min', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -.7)),
+            SizedBox(height: 4),
+            Text('Total learning time · sample data', style: TextStyle(color: Colors.white70, fontSize: 10)),
+          ])),
+          Container(
+            width: 51, height: 51,
+            decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(16)),
+            child: const Icon(Icons.auto_graph_rounded, color: KairooColors.turquoise, size: 26),
+          ),
+        ]),
+      ),
       Row(children: [
         Expanded(child: MetricTile('12', 'Activities', Icons.check_circle_outline)),
         SizedBox(width: 10), Expanded(child: MetricTile('4 days', 'Active this week', Icons.local_fire_department_outlined)),

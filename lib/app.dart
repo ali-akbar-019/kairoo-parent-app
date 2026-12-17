@@ -24,6 +24,7 @@ final _router = GoRouter(
     GoRoute(path: '/playroom', builder: (c, s) => const ParentGateGuard(child: PlayroomScreen())),
     GoRoute(path: '/demo-lab', builder: (c, s) => const ParentGateGuard(child: DemoLabScreen())),
     GoRoute(path: '/signin', builder: (c, s) => const SignInScreen()),
+    GoRoute(path: '/parent-profile', builder: (c, s) => const ParentProfileSetupScreen()),
     GoRoute(path: '/forgot-password', builder: (c, s) => const ForgotPasswordScreen()),
     GoRoute(path: '/parent-gate', builder: (c, s) => const ParentGateSetupScreen()),
     GoRoute(path: '/change-parent-pin', builder: (c, s) => const ParentGateGuard(child: ChangeParentPinScreen())),
@@ -52,6 +53,9 @@ final _router = GoRouter(
     GoRoute(path: '/learning-plan', builder: (c, s) => const ParentGateGuard(child: LearningPlanScreen())),
     GoRoute(path: '/personas', builder: (c, s) => const ParentGateGuard(child: PersonasScreen())),
     GoRoute(path: '/safety-report', builder: (c, s) => const ParentGateGuard(child: SafetyReportScreen())),
+    GoRoute(path: '/account-settings', builder: (c, s) => const ParentGateGuard(child: AccountSettingsScreen())),
+    GoRoute(path: '/help-support', builder: (c, s) => const HelpSupportScreen()),
+    GoRoute(path: '/about', builder: (c, s) => const AboutKairooScreen()),
   ],
 );
 

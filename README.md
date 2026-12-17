@@ -113,9 +113,8 @@ The Home screen now links to a parent-gated **KAIROO Playroom** and **Demo & Tes
 Recommended first test: finish the local onboarding and set a parent PIN, open Settings → Demo & testing lab, load the sample dataset, then test the playroom, learning steps, progress/history, notification actions, parent controls, device pairing and diagnostics. Sample sessions and telemetry remain explicitly illustrative.
 
 
-### Latest development update — Persistent Playroom QA
-- The text-only KAIROO Playroom now restores its conversation after navigating away or restarting the app. The transcript is stored locally on the device and is never sent to a service by this demo build.
-- Transcript storage is bounded to the most recent 80 messages to prevent unbounded local growth. The Playroom's clear action removes the previous transcript and starts a fresh greeting.
-- Added deterministic simulator responses for common learning prompts and basic privacy/distress examples. These examples are only a UI/testing aid and are not a certified child-safety system or a substitute for the production AI safety pipeline.
-- Clearing the Demo & Testing Lab dataset also clears the Playroom transcript, while preserving the secure parent PIN.
-- Added automated service coverage for transcript persistence, retention limits and demo reset behaviour. Run `flutter test` in a Flutter SDK environment to execute it.
+## Complete screen coverage update
+
+The first-launch experience now has five onboarding slides and a dedicated local Parent profile setup step. The parent-facing route set now includes dedicated Account settings, Help and support, and About KAIROO pages instead of placeholder notices. The Learning plan now includes a sample lesson objective, four lesson steps, success rule, rationale, skill milestone bars, and a persisted pause-focus preference. Persona choices and their optional time-of-day schedule are saved locally. The Safety Report now presents all six planned guardrail layers, illustrative weekly check counts, a sample check result, privacy explanation, bad-answer reporting entry point, and a demo-only check action.
+
+There are 34 registered navigation routes in this source package, including the four primary tab routes and parameterized activity/session detail routes. This count is route entries, not a claim that each is an independent full-screen design specification. All sample metrics, safety check results, persona settings and device states remain demo data. Real robot, cloud, voice/AI and push-notification integrations are not included.

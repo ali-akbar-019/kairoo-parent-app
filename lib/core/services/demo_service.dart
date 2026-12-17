@@ -34,7 +34,12 @@ class DemoService {
   static const _lessonProgressPrefix = 'lesson_progress_';
   static const _notificationReadKey = 'notification_read_ids';
   static const _notificationDismissedKey = 'notification_dismissed_ids';
-  static const _playroomMessagesKey = 'demo_playroom_messages';
+  static const _playroomTranscriptKey = 'demo_playroom_transcript';
+  static const _personaIndexKey = 'demo_persona_index';
+  static const _personaScheduleKey = 'demo_persona_schedule';
+  static const _learningPausedKey = 'learning_plan_focus_paused';
+  static const _parentNameKey = 'parent_profile_name';
+  static const _parentEmailKey = 'parent_profile_email';
 
   static const notificationLearningKey = _notifyLearningKey;
   static const notificationDeviceKey = _notifyDeviceKey;
@@ -42,6 +47,70 @@ class DemoService {
   static const notificationQuietKey = _notifyQuietKey;
   static const notificationAchievementsKey = _notifyAchievementsKey;
   static const notificationDigestKey = _notifyDigestKey;
+
+  /// Local-only conversation transcript for the parent-facing playroom simulator.
+  /// This is sample text, not a recording or a real AI conversation.
+  Future<List<Map<String, Object?>>> playroomTranscript() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_playroomTranscriptKey);
+    if (raw == null || raw.isEmpty) return <Map<String, Object?>>[];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .whereType<Map>()
+          .map((item) => <String, Object?>{
+                'fromChild': item['fromChild'] == true,
+                'text': item['text']?.toString() ?? '',
+              })
+          .where((item) => (item['text'] as String).isNotEmpty)
+          .toList();
+    } on FormatException {
+      return <Map<String, Object?>>[];
+    } on TypeError {
+      return <Map<String, Object?>>[];
+    }
+  }
+
+  Future<void> savePlayroomTranscript(List<Map<String, Object?>> messages) async {
+    final prefs = await SharedPreferences.getInstance();
+    final bounded = messages.length > 80 ? messages.sublist(messages.length - 80) : messages;
+    await prefs.setString(_playroomTranscriptKey, jsonEncode(bounded));
+  }
+
+  Future<void> clearPlayroomTranscript() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_playroomTranscriptKey);
+  }
+
+
+  Future<Map<String, String>> parentProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    return {'name': prefs.getString(_parentNameKey) ?? '', 'email': prefs.getString(_parentEmailKey) ?? ''};
+  }
+
+  Future<void> saveParentProfile({required String name, required String email}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_parentNameKey, name);
+    await prefs.setString(_parentEmailKey, email);
+  }
+
+  Future<bool> learningFocusPaused() async =>
+      (await SharedPreferences.getInstance()).getBool(_learningPausedKey) ?? false;
+
+  Future<void> setLearningFocusPaused(bool value) async =>
+      (await SharedPreferences.getInstance()).setBool(_learningPausedKey, value);
+
+  Future<int> personaIndex() async =>
+      (await SharedPreferences.getInstance()).getInt(_personaIndexKey) ?? 0;
+
+  Future<String> personaSchedule() async =>
+      (await SharedPreferences.getInstance()).getString(_personaScheduleKey) ?? 'Any time';
+
+  Future<void> savePersona(int index, String schedule) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_personaIndexKey, index);
+    await prefs.setString(_personaScheduleKey, schedule);
+  }
 
   Future<String> deviceName() async =>
       (await SharedPreferences.getInstance()).getString(_deviceNameKey) ?? 'KAIROO';
@@ -253,6 +322,7 @@ class DemoService {
       'preferences': keys.where((key) => key.startsWith('demo_') || key.startsWith('notify_') || key.startsWith('learning_plan_')).length,
       'lessonProgress': keys.where((key) => key.startsWith(_lessonProgressPrefix)).length,
       'notificationState': keys.where((key) => key.startsWith('notification_')).length,
+      'playroomTranscript': keys.contains(_playroomTranscriptKey) ? 1 : 0,
       'consentSettings': keys.where((key) => key.startsWith('consent_')).length,
     };
   }
@@ -289,6 +359,9 @@ class DemoService {
     await prefs.setStringList(_learningTopicsKey, ['Stories', 'Mathematics', 'Science', 'Languages']);
     await prefs.setString(_learningFocusKey, 'Counting');
     await prefs.setString(_learningDifficultyKey, 'Just right');
+    await prefs.setBool(_learningPausedKey, false);
+    await prefs.setInt(_personaIndexKey, 0);
+    await prefs.setString(_personaScheduleKey, 'Any time');
     await prefs.setStringList(_learningInterestsKey, ['Animals', 'Space', 'Dinosaurs']);
     await prefs.setBool(_notifyLearningKey, true);
     await prefs.setBool(_notifyDeviceKey, true);
@@ -303,11 +376,11 @@ class DemoService {
     await prefs.setString(_consentTimestampKey, DateTime.now().toUtc().toIso8601String());
     await prefs.setStringList(_notificationReadKey, <String>[]);
     await prefs.setStringList(_notificationDismissedKey, <String>[]);
-    await prefs.remove(_playroomMessagesKey);
     await prefs.setInt('$_lessonProgressPrefixstories', 4);
     await prefs.setInt('$_lessonProgressPrefixscience', 2);
     await prefs.setInt('$_lessonProgressPrefixmathematics', 3);
     await prefs.setInt('$_lessonProgressPrefixlanguages', 1);
+    await prefs.remove(_playroomTranscriptKey);
   }
 
   /// Removes app demo preferences while retaining the secure parent PIN.
@@ -317,44 +390,10 @@ class DemoService {
       if (key.startsWith('demo_') || key.startsWith('notify_') ||
           key.startsWith('notification_') || key.startsWith('learning_plan_') ||
           key.startsWith(_lessonProgressPrefix) || key.startsWith('child_profile_') ||
-          key.startsWith('consent_') || key == _playroomMessagesKey) {
+          key.startsWith('consent_') || key == _playroomTranscriptKey || key.startsWith('parent_profile_')) {
         await prefs.remove(key);
       }
     }
-  }
-
-  /// Persists the text-only simulator transcript locally for repeatable QA.
-  /// Transcript content is never uploaded or sent to a real AI service.
-  Future<List<Map<String, Object?>>> playroomMessages() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_playroomMessagesKey);
-    if (raw == null || raw.isEmpty) return <Map<String, Object?>>[];
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
-          .whereType<Map>()
-          .map((item) => Map<String, Object?>.from(item))
-          .toList();
-    } on FormatException {
-      await prefs.remove(_playroomMessagesKey);
-      return <Map<String, Object?>>[];
-    } on TypeError {
-      await prefs.remove(_playroomMessagesKey);
-      return <Map<String, Object?>>[];
-    }
-  }
-
-  Future<void> savePlayroomMessages(List<Map<String, Object?>> messages) async {
-    final prefs = await SharedPreferences.getInstance();
-    final bounded = messages.length > 80
-        ? messages.sublist(messages.length - 80)
-        : messages;
-    await prefs.setString(_playroomMessagesKey, jsonEncode(bounded));
-  }
-
-  Future<void> clearPlayroomMessages() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_playroomMessagesKey);
   }
 
   Future<void> clearLocalData() async {

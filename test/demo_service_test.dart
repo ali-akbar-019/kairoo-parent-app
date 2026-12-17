@@ -11,10 +11,8 @@ void main() {
 
   test('demo lab loads a repeatable sample dataset and resets it', () async {
     final service = DemoService();
-    await service.savePlayroomMessages([{'fromChild': true, 'text': 'old transcript'}]);
     await service.seedDemoData();
 
-    expect(await service.playroomMessages(), isEmpty);
     expect(await service.childProfile(), {'nickname': 'Aisha', 'ageBand': '5–6 years', 'language': 'Both'});
     expect(await service.deviceName(), 'KAIROO');
     expect(await service.volume(), 65);
@@ -32,29 +30,47 @@ void main() {
   });
 
 
-  test('playroom transcript persists locally, is bounded, and clears with demo data', () async {
+  test('parent profile details persist locally and clear with demo reset', () async {
     final service = DemoService();
-    await service.savePlayroomMessages([
-      {'fromChild': false, 'text': 'Hello from KAIROO'},
-      {'fromChild': true, 'text': 'Why do stars shine?'},
-    ]);
-
-    expect(await service.playroomMessages(), [
-      {'fromChild': false, 'text': 'Hello from KAIROO'},
-      {'fromChild': true, 'text': 'Why do stars shine?'},
-    ]);
-
-    await service.savePlayroomMessages(List.generate(85, (index) => {
-      'fromChild': true,
-      'text': 'Message $index',
-    }));
-    final bounded = await service.playroomMessages();
-    expect(bounded, hasLength(80));
-    expect(bounded.first['text'], 'Message 5');
-    expect(bounded.last['text'], 'Message 84');
-
+    await service.saveParentProfile(name: 'Samira', email: 'parent@example.test');
+    expect(await service.parentProfile(), {'name': 'Samira', 'email': 'parent@example.test'});
     await service.resetDemoData();
-    expect(await service.playroomMessages(), isEmpty);
+    expect(await service.parentProfile(), {'name': '', 'email': ''});
+  });
+
+  test('persona choice, schedule and paused learning focus persist locally', () async {
+    final service = DemoService();
+    await service.savePersona(2, 'Bedtime');
+    await service.setLearningFocusPaused(true);
+    expect(await service.personaIndex(), 2);
+    expect(await service.personaSchedule(), 'Bedtime');
+    expect(await service.learningFocusPaused(), isTrue);
+    await service.resetDemoData();
+    expect(await service.personaIndex(), 0);
+    expect(await service.personaSchedule(), 'Any time');
+    expect(await service.learningFocusPaused(), isFalse);
+  });
+
+  test('playroom transcript is stored locally, bounded, and clearable', () async {
+    final service = DemoService();
+    final transcript = List.generate(
+      85,
+      (index) => <String, Object?>{
+        'fromChild': index.isEven,
+        'text': 'Message $index',
+      },
+    );
+
+    await service.savePlayroomTranscript(transcript);
+    final restored = await service.playroomTranscript();
+    expect(restored, hasLength(80));
+    expect(restored.first['text'], 'Message 5');
+    expect(restored.last['text'], 'Message 84');
+    expect((await service.localDataInventory())['playroomTranscript'], 1);
+
+    await service.clearPlayroomTranscript();
+    expect(await service.playroomTranscript(), isEmpty);
+    expect((await service.localDataInventory())['playroomTranscript'], 0);
   });
 
   test('demo preferences persist through the local preferences adapter', () async {

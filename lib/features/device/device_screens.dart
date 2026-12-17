@@ -67,20 +67,73 @@ class _DeviceScreenState extends State<DeviceScreen> {
   Widget build(BuildContext context) => ScreenFrame(title: 'Your device', subtitle: 'KAIROO · local demonstration',
     actions: [IconButton(onPressed: () => context.push('/settings'), icon: const Icon(Icons.settings_outlined))],
     child: PageBody(children: [
-      Surface(child: Column(children: [
-        Row(children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(deviceName, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 3),
-            const Text('Device label · saved locally', style: TextStyle(color: KairooColors.muted, fontSize: 11)),
-          ])),
-          IconButton(tooltip: 'Rename device', onPressed: _renameDevice, icon: const Icon(Icons.edit_outlined)),
-        ]),
-        SizedBox(height: 260, child: AnimatedSwitcher(duration: const Duration(milliseconds: 250), child: Image.asset(views[view].$2, key: ValueKey(view), fit: BoxFit.contain))),
-        const SizedBox(height: 12),
-        Wrap(spacing: 7, children: List.generate(views.length, (i) => ChoiceChip(label: Text(views[i].$1), selected: view == i, onSelected: (_) => setState(() => view = i))),
+      Container(
+        padding: const EdgeInsets.fromLTRB(17, 15, 17, 14),
+        decoration: BoxDecoration(
+          color: KairooColors.paper,
+          borderRadius: BorderRadius.circular(21),
+          border: Border.all(color: KairooColors.line),
         ),
-      ])),
+        child: Column(children: [
+          Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(deviceName, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              const Text('Your KAIROO companion', style: TextStyle(color: KairooColors.muted, fontSize: 11)),
+            ])),
+            IconButton(
+              tooltip: 'Rename device',
+              onPressed: _renameDevice,
+              style: IconButton.styleFrom(backgroundColor: KairooColors.paleMint, foregroundColor: KairooColors.evergreen),
+              icon: const Icon(Icons.edit_outlined, size: 19),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Container(
+            height: 248,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: KairooColors.ivory,
+              borderRadius: BorderRadius.circular(17),
+            ),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 280),
+              switchInCurve: Curves.easeOutCubic,
+              child: Padding(
+                key: ValueKey(view),
+                padding: const EdgeInsets.all(9),
+                child: Image.asset(views[view].$2, fit: BoxFit.contain),
+              ),
+            ),
+          ),
+          const SizedBox(height: 13),
+          SizedBox(
+            height: 36,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: views.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 7),
+              itemBuilder: (context, i) => ChoiceChip(
+                label: Text(views[i].$1),
+                selected: view == i,
+                onSelected: (_) => setState(() => view = i),
+                labelStyle: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: view == i ? Colors.white : KairooColors.muted,
+                ),
+                selectedColor: KairooColors.evergreen,
+                backgroundColor: KairooColors.ivory,
+                side: BorderSide(color: view == i ? KairooColors.evergreen : KairooColors.line),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 7),
+              ),
+            ),
+          ),
+        ]),
+      ),
       Surface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
         Row(children: [StatusDot('Not connected', active: false), Spacer(), Text('Illustrative telemetry', style: TextStyle(color: KairooColors.muted, fontSize: 11))]),
         SizedBox(height: 16),
@@ -572,6 +625,9 @@ class _ControlsScreenState extends State<ControlsScreen> {
         const Text('Daily learning limit', style: TextStyle(fontWeight: FontWeight.w700)),
         Slider(value: limit, min: 15, max: 120, divisions: 7, label: '${limit.round()} min', onChanged: (v) => setState(() => limit = v), onChangeEnd: (v) async => service.setDailyLimit(v.round())),
         Text('${limit.round()} minutes per day', style: const TextStyle(color: KairooColors.muted, fontSize: 12)),
+      ])),
+      const Surface(color: KairooColors.paleMint, child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.cloud_off_outlined, color: KairooColors.evergreen), SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Internet and cloud services', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)), SizedBox(height: 3), Text('Not connected in this demo. Network provisioning, cloud processing and account sync will appear here after backend and robot integration.', style: TextStyle(fontSize: 11, height: 1.4, color: KairooColors.muted))])),
       ])),
       SettingRow(icon: Icons.shield_outlined, title: 'Privacy and data', subtitle: 'Understand microphone and information controls', onTap: () => context.push('/privacy')),
       SettingRow(icon: Icons.fact_check_outlined, title: 'Safety activity report', subtitle: 'Review sample parent-facing activity flags', onTap: () => context.push('/safety-report')),

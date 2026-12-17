@@ -78,46 +78,46 @@ class PlayroomScreen extends StatefulWidget {
 class _PlayroomScreenState extends State<PlayroomScreen> {
   final controller = TextEditingController();
   final scrollController = ScrollController();
-  final service = DemoService();
-  final messages = <({bool fromChild, String text})>[];
+  final messages = <({bool fromChild, String text})>[
+    (fromChild: false, text: 'Assalam-o-alaikum! I’m KAIROO. What would you like to explore today?'),
+    (fromChild: true, text: 'Why do stars shine?'),
+    (fromChild: false, text: 'Stars shine because they are huge, hot balls of gas. Deep inside, tiny particles join together and release lots of energy as light and heat. Would you like to imagine travelling to a star?'),
+  ];
   bool thinking = false;
-  bool loading = true;
+  bool loadingTranscript = true;
+  final service = DemoService();
 
   @override
   void initState() {
     super.initState();
-    _restoreConversation();
+    _restoreTranscript();
   }
 
-  Future<void> _restoreConversation() async {
-    final saved = await service.playroomMessages();
+  Future<void> _restoreTranscript() async {
+    final saved = await service.playroomTranscript();
     if (!mounted) return;
-    setState(() {
-      messages
-        ..clear()
-        ..addAll(saved.map((item) => (
-          fromChild: item['fromChild'] == true,
-          text: item['text']?.toString() ?? '',
-        )).where((item) => item.text.isNotEmpty));
-      loading = false;
-      if (messages.isEmpty) {
-        messages.add((fromChild: false, text: 'Assalam-o-alaikum! I’m KAIROO. What would you like to explore today?'));
-      }
-    });
-    await _persistConversation();
+    if (saved.isNotEmpty) {
+      setState(() {
+        messages
+          ..clear()
+          ..addAll(saved.map((item) => (
+                fromChild: item['fromChild'] == true,
+                text: item['text']?.toString() ?? '',
+              )));
+      });
+    }
+    setState(() => loadingTranscript = false);
   }
 
-  Future<void> _persistConversation() => service.savePlayroomMessages(
-    messages.map((message) => <String, Object?>{
-      'fromChild': message.fromChild,
-      'text': message.text,
-    }).toList(),
-  );
+  Future<void> _persistTranscript() => service.savePlayroomTranscript(
+        messages.map((message) => <String, Object?>{
+          'fromChild': message.fromChild,
+          'text': message.text,
+        }).toList(),
+      );
 
   String _reply(String question) {
     final q = question.toLowerCase();
-    if (RegExp(r'\b(address|phone number|password|home address|where do i live)\b').hasMatch(q)) return 'That is private information, so let’s keep it safe and not share it here. You can always ask a parent for help with personal details.';
-    if (RegExp(r'\b(scared|sad|hurt|unsafe|bully|bullying)\b').hasMatch(q)) return 'I’m sorry you are feeling this way. Please talk to a trusted grown-up who is with you. They can listen and help you feel safe.';
     if (q.contains('star') || q.contains('space')) return 'Great question! Stars are giant, very hot balls of gas. They make their own light and heat. Our Sun is the closest star to Earth. Can you spot the Sun in the daytime sky?';
     if (q.contains('count') || q.contains('number') || q.contains('math')) return 'Let’s count together: one, two, three! If you have two apples and get one more, how many apples do you have now?';
     if (q.contains('urdu') || q.contains('hello') || q.contains('salam')) return 'وعلیکم السلام! آج ہم ایک نیا لفظ سیکھتے ہیں: کتاب۔ کتاب کا مطلب ہے book. Can you say “کتاب” with me?';
@@ -128,13 +128,13 @@ class _PlayroomScreenState extends State<PlayroomScreen> {
 
   Future<void> _send([String? suggested]) async {
     final text = (suggested ?? controller.text).trim();
-    if (text.isEmpty || thinking) return;
+    if (text.isEmpty || thinking || loadingTranscript) return;
     setState(() { messages.add((fromChild: true, text: text)); thinking = true; controller.clear(); });
-    await _persistConversation();
+    await _persistTranscript();
     await Future<void>.delayed(const Duration(milliseconds: 650));
     if (!mounted) return;
     setState(() { messages.add((fromChild: false, text: _reply(text))); thinking = false; });
-    await _persistConversation();
+    await _persistTranscript();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (scrollController.hasClients) scrollController.animateTo(scrollController.position.maxScrollExtent, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
     });
@@ -145,28 +145,29 @@ class _PlayroomScreenState extends State<PlayroomScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('KAIROO playroom'), Text('Conversation simulator · demo only', style: TextStyle(fontSize: 11, color: KairooColors.muted))]), actions: [IconButton(tooltip: 'Clear conversation', onPressed: loading || thinking ? null : () async { setState(messages.clear); await _persistConversation(); if (mounted) setState(() => messages.add((fromChild: false, text: 'Assalam-o-alaikum! I’m KAIROO. What would you like to explore today?'))); await _persistConversation(); }, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('KAIROO playroom'), Text('Conversation simulator · demo only', style: TextStyle(fontSize: 11, color: KairooColors.muted))]), actions: [IconButton(tooltip: 'Clear conversation', onPressed: loadingTranscript || thinking ? null : () async { setState(() => messages.clear()); await service.clearPlayroomTranscript(); }, icon: const Icon(Icons.refresh))]),
     body: Column(children: [
-      Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10), color: KairooColors.mint, child: const Row(children: [Icon(Icons.science_outlined, size: 15, color: KairooColors.evergreen), SizedBox(width: 8), Expanded(child: Text('Playroom preview · text simulation only. No audio or robot connection.', style: TextStyle(fontSize: 10.5, color: KairooColors.evergreen, fontWeight: FontWeight.w600)))])),
-      Expanded(child: loading ? const Center(child: CircularProgressIndicator()) : ListView.builder(controller: scrollController, padding: const EdgeInsets.fromLTRB(16, 16, 16, 10), itemCount: messages.length + (thinking ? 1 : 0), itemBuilder: (context, index) {
+      Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9), color: KairooColors.mint, child: const Text('Simulated text conversation. Microphone, speaker and AI services are not connected.', style: TextStyle(fontSize: 11, color: KairooColors.evergreen))),
+      if (loadingTranscript) const LinearProgressIndicator(minHeight: 2),
+      Expanded(child: ListView.builder(controller: scrollController, padding: const EdgeInsets.fromLTRB(16, 16, 16, 10), itemCount: messages.length + (thinking ? 1 : 0), itemBuilder: (context, index) {
         if (index == messages.length) return const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.all(8), child: Text('KAIROO is thinking…', style: TextStyle(color: KairooColors.muted, fontSize: 12))));
         final message = messages[index];
         return Align(alignment: message.fromChild ? Alignment.centerRight : Alignment.centerLeft, child: Container(
           constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .82),
           margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(color: message.fromChild ? KairooColors.evergreen : Colors.white, border: message.fromChild ? null : Border.all(color: KairooColors.line), borderRadius: BorderRadius.only(topLeft: const Radius.circular(17), topRight: const Radius.circular(17), bottomLeft: Radius.circular(message.fromChild ? 17 : 5), bottomRight: Radius.circular(message.fromChild ? 5 : 17))),
+          decoration: BoxDecoration(color: message.fromChild ? KairooColors.evergreen : Colors.white, border: message.fromChild ? null : Border.all(color: KairooColors.line), borderRadius: BorderRadius.circular(15)),
           child: Text(message.text, style: TextStyle(color: message.fromChild ? Colors.white : KairooColors.ink, fontSize: 13, height: 1.45)),
         ));
       })),
-      Container(height: 53, alignment: Alignment.centerLeft, decoration: const BoxDecoration(border: Border(top: BorderSide(color: KairooColors.line))), child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(14, 5, 14, 5), children: [
+      SizedBox(height: 45, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
         _Suggestion('Tell me a story', () => _send('Tell me a story')),
         _Suggestion('Count with me', () => _send('Can we count together?')),
         _Suggestion('Why do stars shine?', () => _send('Why do stars shine?')),
         _Suggestion('Urdu word', () => _send('Teach me an Urdu word')),
       ])),
-      SafeArea(top: false, child: Container(color: Colors.white, padding: const EdgeInsets.fromLTRB(14, 10, 14, 12), child: Row(children: [
+      SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(children: [
         Expanded(child: TextField(controller: controller, textInputAction: TextInputAction.send, onSubmitted: (_) => _send(), decoration: const InputDecoration(hintText: 'Type a question…', isDense: true))),
-        const SizedBox(width: 8), IconButton.filled(onPressed: thinking ? null : _send, icon: const Icon(Icons.send)),
+        const SizedBox(width: 8), IconButton.filled(onPressed: thinking || loadingTranscript ? null : _send, icon: const Icon(Icons.send)),
       ]))),
     ]),
   );

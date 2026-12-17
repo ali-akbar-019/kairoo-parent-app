@@ -268,21 +268,25 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final service = DemoService();
   late Future<Map<String, String>> profile = service.childProfile();
+  late Future<Map<String, String>> parent = service.parentProfile();
 
   @override
   Widget build(BuildContext context) => ScreenFrame(
         title: 'Family profile',
         showBack: true,
         child: PageBody(children: [
-          Surface(child: Row(children: [
-            const CircleAvatar(radius: 27, backgroundColor: KairooColors.mint, child: Icon(Icons.family_restroom_outlined, color: KairooColors.evergreen, size: 25)),
-            const SizedBox(width: 13),
-            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Parent access', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-              Text('Protected by this device’s parent gate', style: TextStyle(color: KairooColors.muted, fontSize: 12)),
-            ])),
-            const Icon(Icons.lock_outline, color: KairooColors.muted),
-          ])),
+          FutureBuilder<Map<String, String>>(future: parent, builder: (context, snapshot) {
+            final parentName = snapshot.data?['name'] ?? '';
+            return Surface(child: Row(children: [
+              const CircleAvatar(radius: 27, backgroundColor: KairooColors.mint, child: Icon(Icons.family_restroom_outlined, color: KairooColors.evergreen, size: 25)),
+              const SizedBox(width: 13),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(parentName.isEmpty ? 'Parent access' : parentName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                const Text('Protected by this device’s parent gate', style: TextStyle(color: KairooColors.muted, fontSize: 12)),
+              ])),
+              const Icon(Icons.lock_outline, color: KairooColors.muted),
+            ]));
+          }),
           const SectionTitle('Child profile'),
           FutureBuilder<Map<String, String>>(
             future: profile,
@@ -320,7 +324,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ]));
             },
           ),
-          SettingRow(icon: Icons.manage_accounts_outlined, title: 'Parent account', subtitle: 'Account details require a connected authentication service', onTap: () => showDemoNotice(context, 'Parent account management is not connected in this demo')), 
+          SettingRow(icon: Icons.manage_accounts_outlined, title: 'Parent account', subtitle: 'Account details require a connected authentication service', onTap: () => context.push('/account-settings')), 
           SettingRow(icon: Icons.child_care_outlined, title: 'Edit child profile', subtitle: 'Nickname, age band and language', onTap: () => context.push('/child-edit')),
           SettingRow(icon: Icons.calendar_month_outlined, title: 'Learning preferences', subtitle: 'Choose topics to revisit this week', onTap: () => context.push('/learning-plan')),
           SettingRow(icon: Icons.logout, title: 'Sign out', subtitle: 'Return to the local sign-in screen', onTap: () => context.go('/signin')),
@@ -344,8 +348,8 @@ class SettingsScreen extends StatelessWidget {
       SettingRow(icon: Icons.science_outlined, title: 'Demo & testing lab', subtitle: 'Load sample data and test app experiences', onTap: () => context.push('/demo-lab')),
       SettingRow(icon: Icons.chat_bubble_outline, title: 'KAIROO playroom', subtitle: 'Try the conversation simulator', onTap: () => context.push('/playroom')),
       const SectionTitle('Support'),
-      SettingRow(icon: Icons.help_outline, title: 'Help and support', subtitle: 'Support content is not connected yet', onTap: () => showDemoNotice(context, 'Help centre')),
-      SettingRow(icon: Icons.info_outline, title: 'About Kairoo', subtitle: 'KAIROO Parent · version 1.0.0 demo', onTap: () => showAboutDialog(context: context, applicationName: 'KAIROO Parent', applicationVersion: '1.0.0 demo')),
+      SettingRow(icon: Icons.help_outline, title: 'Help and support', subtitle: 'Support content is not connected yet', onTap: () => context.push('/help-support')),
+      SettingRow(icon: Icons.info_outline, title: 'About Kairoo', subtitle: 'KAIROO Parent · version 1.0.0 demo', onTap: () => context.push('/about')),
     ]),
   );
 }
@@ -419,6 +423,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
   );
 }
 
+class _SkillProgressRow extends StatelessWidget {
+  final String label;
+  final int level;
+  final int maximum;
+  const _SkillProgressRow(this.label, this.level, this.maximum);
+  @override
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Row(children: [Expanded(child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))), Expanded(flex: 2, child: Row(children: List.generate(maximum, (index) => Expanded(child: Container(height: 7, margin: const EdgeInsets.only(right: 4), decoration: BoxDecoration(color: index < level ? KairooColors.teal : KairooColors.neutral, borderRadius: BorderRadius.circular(5))))))), Text('$level/$maximum', style: const TextStyle(fontSize: 10, color: KairooColors.muted))]));
+}
+
 class LearningPlanScreen extends StatefulWidget {
   const LearningPlanScreen({super.key});
   @override
@@ -436,6 +449,7 @@ class _LearningPlanScreenState extends State<LearningPlanScreen> {
   String difficulty = 'Just right';
   bool loading = true;
   bool saving = false;
+  bool focusPaused = false;
 
   @override
   void initState() {
@@ -449,6 +463,7 @@ class _LearningPlanScreenState extends State<LearningPlanScreen> {
       service.learningInterests(),
       service.learningFocus(),
       service.learningDifficulty(),
+      service.learningFocusPaused(),
     ]);
     if (!mounted) return;
     setState(() {
@@ -456,6 +471,7 @@ class _LearningPlanScreenState extends State<LearningPlanScreen> {
       interests..clear()..addAll(values[1] as List<String>);
       focus = values[2] as String;
       difficulty = values[3] as String;
+      focusPaused = values[4] as bool;
       loading = false;
     });
   }
@@ -468,6 +484,7 @@ class _LearningPlanScreenState extends State<LearningPlanScreen> {
       difficulty: difficulty,
       interests: interests.toList(),
     );
+    await service.setLearningFocusPaused(focusPaused);
     if (!mounted) return;
     setState(() => saving = false);
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Learning plan saved on this device.')));
@@ -495,6 +512,20 @@ class _LearningPlanScreenState extends State<LearningPlanScreen> {
         SizedBox(height: 7),
         Text('Choose a few areas to encourage. Kairoo’s real lesson recommendations will require the learning service.', style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.45)),
       ])),
+      const SectionTitle('Today’s lesson preview'),
+      Surface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [const Expanded(child: Text('Counting 1 to 10', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))), Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: KairooColors.mint, borderRadius: BorderRadius.circular(6)), child: const Text('SAMPLE', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: KairooColors.evergreen)))]),
+        const SizedBox(height: 5), const Text('Objective: recognise number order and count familiar objects from 1 to 10.', style: TextStyle(fontSize: 12, height: 1.4, color: KairooColors.muted)),
+        const SizedBox(height: 12),
+        ...['Warm up · count together','Explore · group familiar objects','Try it · solve a tiny counting challenge','Reflect · explain what changed'].asMap().entries.map((entry) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(children: [Container(width: 22, height: 22, alignment: Alignment.center, decoration: BoxDecoration(color: entry.key == 0 ? KairooColors.evergreen : KairooColors.paleMint, borderRadius: BorderRadius.circular(7)), child: Text('${entry.key + 1}', style: TextStyle(color: entry.key == 0 ? Colors.white : KairooColors.evergreen, fontSize: 10, fontWeight: FontWeight.w800))), const SizedBox(width: 9), Expanded(child: Text(entry.value, style: const TextStyle(fontSize: 12)))]))),
+        const Divider(height: 18), const Text('Success rule · 3 correct answers in a row', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11)),
+      ])),
+      const SectionTitle('Why this lesson?'),
+      const Surface(child: Text('This sample plan uses an early-years counting skill and familiar everyday examples. In the connected product, age band, region, saved interests and the child’s skill milestones will guide the lesson choice.', style: TextStyle(fontSize: 12, height: 1.45))),
+      const SectionTitle('Skill milestones'),
+      const Surface(child: Column(children: [
+        _SkillProgressRow('Counting', 1, 3), _SkillProgressRow('Listening', 2, 3), _SkillProgressRow('Vocabulary', 1, 3), _SkillProgressRow('Problem solving', 0, 3),
+      ])),
       const SectionTitle('Learning areas'),
       const Text('Select the topics you would like to revisit.', style: TextStyle(color: KairooColors.muted, fontSize: 12)),
       Surface(child: _choiceList(choices, selected)),
@@ -507,6 +538,8 @@ class _LearningPlanScreenState extends State<LearningPlanScreen> {
         const Text('Activity difficulty', style: TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         SegmentedButton<String>(segments: const [ButtonSegment(value: 'Easier', label: Text('Easier')), ButtonSegment(value: 'Just right', label: Text('Balanced')), ButtonSegment(value: 'Stretch', label: Text('Stretch'))], selected: {difficulty}, onSelectionChanged: (v) => setState(() => difficulty = v.first)),
+        const Divider(height: 20),
+        SwitchListTile(contentPadding: EdgeInsets.zero, value: focusPaused, onChanged: (value) => setState(() => focusPaused = value), title: const Text('Pause this focus skill', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), subtitle: const Text('Keep the rest of the learning plan available.', style: TextStyle(fontSize: 11))),
       ])),
       const SectionTitle('Interests for examples'),
       const Text('Interests can make practice feel familiar. These are saved preferences, not a live AI setting.', style: TextStyle(color: KairooColors.muted, fontSize: 12)),
@@ -525,39 +558,176 @@ class PersonasScreen extends StatefulWidget {
   @override
   State<PersonasScreen> createState() => _PersonasScreenState();
 }
+
 class _PersonasScreenState extends State<PersonasScreen> {
+  final service = DemoService();
   int selected = 0;
+  bool loaded = false;
+  String schedule = 'Any time';
   final options = const [
-    ('Friendly bear','Cheerful friend','Playful, short and warm',Color(0xFF5BC0EB)),
-    ('Miss Noor','Kind teacher','One question at a time',Color(0xFFEBCB78)),
-    ('Chacha Kahani','Storyteller','Slow, tiny stories',Color(0xFFE9A18D)),
-    ('Captain Zara','Explorer','Turns tasks into missions',Color(0xFF7AD9B5)),
+    ('KAIROO','Friendly companion','Warm, playful and encouraging','Cheerful voice',Icons.toys_outlined,Color(0xFFBFE4DC)),
+    ('Miss Noor','Gentle teacher','One question at a time','Calm voice',Icons.menu_book_outlined,Color(0xFFF4E3B9)),
+    ('Chacha Kahani','Storyteller','Slow, imaginative mini stories','Soft story voice',Icons.auto_stories_outlined,Color(0xFFF4D8CE)),
+    ('Captain Zara','Curious explorer','Turns learning into little missions','Bright adventure voice',Icons.explore_outlined,Color(0xFFD7E8D5)),
   ];
+
   @override
-  Widget build(BuildContext context) => ScreenFrame(title: 'Kairoo’s personality', showBack: true,
-    child: PageBody(children: [
-      const Text('Choose a style for the demonstration preview. Real voice and personality controls require AI service integration.'),
-      ...List.generate(options.length, (i) => InkWell(onTap: () => setState(() => selected = i), child: Surface(color: selected == i ? KairooColors.mint : Colors.white, child: Row(children: [
-        Container(width: 42, height: 42, decoration: BoxDecoration(color: options[i].$4, borderRadius: BorderRadius.circular(12))),
-        const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(options[i].$1, style: const TextStyle(fontWeight: FontWeight.w800)), Text(options[i].$2, style: const TextStyle(fontSize: 12)), Text(options[i].$3, style: const TextStyle(fontSize: 11, color: KairooColors.muted)),
-        ])), if (selected == i) const Icon(Icons.check_circle, color: KairooColors.teal),
-      ])))),
-      PrimaryButton('Save style', onPressed: () => showDemoNotice(context, 'Personality style')),
+  void initState() {
+    super.initState();
+    service.personaIndex().then((value) { if (mounted) setState(() { selected = value.clamp(0, options.length - 1).toInt(); loaded = true; }); });
+    service.personaSchedule().then((value) { if (mounted) setState(() => schedule = value); });
+  }
+
+  @override
+  Widget build(BuildContext context) => ScreenFrame(title: 'KAIROO personality', showBack: true,
+    subtitle: 'Choose the style that guides the conversation',
+    child: !loaded ? const Center(child: CircularProgressIndicator()) : PageBody(children: [
+      Surface(color: KairooColors.evergreen, child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('SAME SAFETY. DIFFERENT STYLE.', style: TextStyle(color: KairooColors.turquoise, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+        SizedBox(height: 8), Text('A familiar voice can make learning feel welcoming.', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+        SizedBox(height: 7), Text('Personas only change voice, tone, eye colour and teaching style. Safety rules, blocked topics and parent-set time limits stay the same.', style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.45)),
+      ])),
+      const SectionTitle('Choose a persona'),
+      ...List.generate(options.length, (i) {
+        final item = options[i];
+        return InkWell(borderRadius: BorderRadius.circular(16), onTap: () => setState(() => selected = i), child: Surface(color: selected == i ? KairooColors.mint : Colors.white, child: Row(children: [
+          Container(width: 48, height: 48, decoration: BoxDecoration(color: item.$6, borderRadius: BorderRadius.circular(13)), child: Icon(item.$5, color: KairooColors.evergreen, size: 24)),
+          const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(item.$1, style: const TextStyle(fontWeight: FontWeight.w800)), Text(item.$2, style: const TextStyle(fontSize: 12)), Text(item.$3, style: const TextStyle(fontSize: 11, color: KairooColors.muted)),
+            const SizedBox(height: 5), Text(item.$4.toUpperCase(), style: const TextStyle(fontSize: 9, letterSpacing: .7, color: KairooColors.teal, fontWeight: FontWeight.w800)),
+          ])), if (selected == i) const Icon(Icons.check_circle, color: KairooColors.teal),
+        ])));
+      }),
+      const SectionTitle('Optional schedule'),
+      Surface(child: DropdownButtonFormField<String>(value: schedule, decoration: const InputDecoration(labelText: 'Use this persona'), items: const [DropdownMenuItem(value: 'Any time', child: Text('Any time')), DropdownMenuItem(value: 'Morning', child: Text('Morning learning')), DropdownMenuItem(value: 'After school', child: Text('After school')), DropdownMenuItem(value: 'Bedtime', child: Text('Bedtime stories'))], onChanged: (value) { if (value != null) setState(() => schedule = value); })),
+      PrimaryButton('Save personality', onPressed: () async {
+        await service.savePersona(selected, schedule);
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Persona preference saved on this device.')));
+      }),
+      const Text('Voice playback is a preview placeholder in this build. Actual voice, LED colour and robot commands need the KAIROO runtime integration.', style: TextStyle(color: KairooColors.muted, fontSize: 11, height: 1.4)),
     ]),
   );
 }
 
-class SafetyReportScreen extends StatelessWidget {
+class SafetyReportScreen extends StatefulWidget {
   const SafetyReportScreen({super.key});
   @override
-  Widget build(BuildContext context) => ScreenFrame(title: 'Safety activity report', showBack: true,
+  State<SafetyReportScreen> createState() => _SafetyReportScreenState();
+}
+
+class _SafetyReportScreenState extends State<SafetyReportScreen> {
+  bool running = false;
+  bool completed = false;
+  final layers = const [
+    (Icons.filter_alt_outlined, 'Input filter', 'Checks incoming requests against age-appropriate boundaries.', '18 sample checks'),
+    (Icons.visibility_off_outlined, 'Personal details masking', 'Helps prevent sharing names, addresses, contact details or other private information.', '6 sample checks'),
+    (Icons.support_agent, 'Distress router', 'Encourages a child to pause and speak with a trusted grown-up when they need help.', '3 sample checks'),
+    (Icons.rule_outlined, 'Persona and lesson rules', 'Keeps every persona within the same learning and safety policy.', '12 sample checks'),
+    (Icons.fact_check_outlined, 'Output filter', 'Reviews generated replies before they are shown or spoken.', '18 sample checks'),
+    (Icons.timer_outlined, 'Session limits', 'Respects parent-set daily limits and quiet hours.', '4 sample checks'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => ScreenFrame(title: 'How KAIROO stays safe', showBack: true,
+    subtitle: 'A parent-friendly view of the safety design',
     child: PageBody(children: [
-      Surface(color: KairooColors.mint, child: const Text('Illustrative parent-facing review items. These are not generated from real child conversations or device events.', style: TextStyle(height: 1.45))),
-      const SectionTitle('Sample review items'),
-      const SettingRow(icon: Icons.flag_outlined, title: 'Parent review example', subtitle: 'A sample interaction could be flagged for a parent to review.'),
-      const SettingRow(icon: Icons.lock_outline, title: 'Sensitive topic handling', subtitle: 'Actual safety detection and escalation require backend policy integration.'),
-      const SettingRow(icon: Icons.support_agent, title: 'Get support', subtitle: 'Support contact details have not been supplied.'),
+      Surface(color: KairooColors.mint, child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.shield_outlined, color: KairooColors.evergreen, size: 25), SizedBox(width: 11), Expanded(child: Text('This page describes the planned safety layers. The counts and check result below are illustrative demo values, not a live audit of a running AI service.', style: TextStyle(fontSize: 12, height: 1.45))),
+      ])),
+      Surface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('LAST SAMPLE SAFETY CHECK', style: TextStyle(fontSize: 10, letterSpacing: 1, fontWeight: FontWeight.w800, color: KairooColors.muted)),
+        const SizedBox(height: 8), Row(crossAxisAlignment: CrossAxisAlignment.end, children: [const Text('12 / 13', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: KairooColors.evergreen)), const SizedBox(width: 9), const Padding(padding: EdgeInsets.only(bottom: 5), child: Text('checks passed · sample', style: TextStyle(fontSize: 11, color: KairooColors.muted)))]),
+        const SizedBox(height: 8), ClipRRect(borderRadius: BorderRadius.circular(4), child: const LinearProgressIndicator(value: 12/13, minHeight: 7, color: KairooColors.teal, backgroundColor: KairooColors.neutral)),
+        const SizedBox(height: 8), Text(completed ? 'Demo check finished just now. No live service was contacted.' : 'Last sample check · 16 Dec 2026', style: const TextStyle(fontSize: 11, color: KairooColors.muted)),
+      ])),
+      const SectionTitle('Safety layers'),
+      ...layers.map((item) => Surface(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(width: 38, height: 38, decoration: BoxDecoration(color: KairooColors.paleMint, borderRadius: BorderRadius.circular(11)), child: Icon(item.$1, color: KairooColors.evergreen)),
+        const SizedBox(width: 11), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(item.$2, style: const TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 3), Text(item.$3, style: const TextStyle(fontSize: 11, height: 1.4, color: KairooColors.muted)), const SizedBox(height: 5), Text(item.$4, style: const TextStyle(fontSize: 10, color: KairooColors.teal, fontWeight: FontWeight.w700))])),
+      ]))),
+      const SectionTitle('Review and reporting'),
+      const Surface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Sample check note', style: TextStyle(fontWeight: FontWeight.w800)), SizedBox(height: 5), Text('One sample output-format check needs a clearer parent-facing explanation. The planned fix is to show a simpler explanation before any content is delivered.', style: TextStyle(fontSize: 12, height: 1.45)),
+        Divider(height: 22), Text('Privacy by design', style: TextStyle(fontWeight: FontWeight.w800)), SizedBox(height: 5), Text('This report never displays a child’s raw message, audio or transcript. Real incident review requires a consented and secured backend workflow.', style: TextStyle(fontSize: 12, height: 1.45)),
+      ])),
+      OutlinedButton.icon(onPressed: () => showDemoNotice(context, 'Safety feedback form'), icon: const Icon(Icons.flag_outlined), label: const Text('Report a bad answer')),
+      PrimaryButton(running ? 'Running sample checks…' : 'Run demo safety check', onPressed: running ? null : () async {
+        setState(() => running = true);
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+        if (mounted) setState(() { running = false; completed = true; });
+      }),
+    ]),
+  );
+}
+
+class AccountSettingsScreen extends StatelessWidget {
+  const AccountSettingsScreen({super.key});
+  @override
+  Widget build(BuildContext context) => ScreenFrame(title: 'Parent account', showBack: true,
+    subtitle: 'Local demo account and access settings',
+    child: PageBody(children: [
+      const Surface(color: KairooColors.mint, child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.info_outline, color: KairooColors.evergreen), SizedBox(width: 10), Expanded(child: Text('This app currently uses a local demonstration sign-in. No email, password or account record is sent to a server.', style: TextStyle(fontSize: 12, height: 1.4)))])),
+      const SectionTitle('Sign-in details'),
+      const SettingRow(icon: Icons.mail_outline, title: 'Email address', subtitle: 'Used only to validate the local demo form'),
+      const SettingRow(icon: Icons.lock_outline, title: 'Password', subtitle: 'Not stored or verified by a remote account service'),
+      const SectionTitle('Parent access'),
+      SettingRow(icon: Icons.lock_outline, title: 'Change parent PIN', subtitle: 'Update the secure code on this device', onTap: () => context.push('/change-parent-pin')),
+      SettingRow(icon: Icons.child_care_outlined, title: 'Child profile', subtitle: 'Edit nickname, age band and language', onTap: () => context.push('/child-edit')),
+      const SectionTitle('Session'),
+      SettingRow(icon: Icons.logout, title: 'Sign out', subtitle: 'Return to the local sign-in screen', onTap: () async {
+        final leave = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('Sign out of this demo?'), content: const Text('You will return to the sign-in screen. Locally saved preferences and the parent PIN will remain on this device.'), actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Sign out'))]));
+        if (leave == true && context.mounted) context.go('/signin');
+      }),
+    ]),
+  );
+}
+
+class HelpSupportScreen extends StatelessWidget {
+  const HelpSupportScreen({super.key});
+  @override
+  Widget build(BuildContext context) => ScreenFrame(title: 'Help and support', showBack: true,
+    subtitle: 'Guidance for the KAIROO parent app',
+    child: PageBody(children: [
+      Surface(color: KairooColors.evergreen, child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('NEED A HAND?', style: TextStyle(color: KairooColors.turquoise, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)), SizedBox(height: 8), Text('Start with these quick answers.', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)), SizedBox(height: 6), Text('Support email and live help are not configured in this demo build.', style: TextStyle(color: Colors.white70, fontSize: 12))])),
+      const SectionTitle('Common questions'),
+      const _HelpFaq('How do I pair KAIROO?', 'Open the Device tab and choose Set up KAIROO. The current flow is a guided simulation; it does not scan for nearby hardware.'),
+      const _HelpFaq('Why does the app show sample activity?', 'The robot and cloud services are not connected yet. Sample sessions and telemetry are labelled so they are not mistaken for real child activity.'),
+      const _HelpFaq('Can I control listening?', 'Parent Controls lets you review the intended listening preference. Actual microphone permissions and a hardware mute require Android and robot integrations.'),
+      const _HelpFaq('Where is child data stored?', 'This demo stores selected profile and app preferences locally on this phone. It does not upload child audio or conversation transcripts to a server.'),
+      const _HelpFaq('How do I reset the demo?', 'Open Settings, choose Demo & testing lab, then select Clear demo data. The secure parent PIN is retained.'),
+      const SectionTitle('Useful pages'),
+      SettingRow(icon: Icons.shield_outlined, title: 'Privacy centre', subtitle: 'Review local data and privacy boundaries', onTap: () => context.push('/privacy')),
+      SettingRow(icon: Icons.smart_toy_outlined, title: 'Device diagnostics', subtitle: 'Review setup readiness and troubleshooting', onTap: () => context.push('/device-diagnostics')),
+      SettingRow(icon: Icons.science_outlined, title: 'Demo & testing lab', subtitle: 'Restore sample data and explore test flows', onTap: () => context.push('/demo-lab')),
+    ]),
+  );
+}
+
+class _HelpFaq extends StatelessWidget {
+  final String question, answer;
+  const _HelpFaq(this.question, this.answer);
+  @override
+  Widget build(BuildContext context) => Surface(padding: EdgeInsets.zero, child: ExpansionTile(title: Text(question, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [Text(answer, style: const TextStyle(fontSize: 12, height: 1.45, color: KairooColors.muted))]));
+}
+
+class AboutKairooScreen extends StatelessWidget {
+  const AboutKairooScreen({super.key});
+  @override
+  Widget build(BuildContext context) => ScreenFrame(title: 'About KAIROO', showBack: true,
+    child: PageBody(children: [
+      Surface(color: KairooColors.evergreen, child: Column(children: [
+        Container(width: 64, height: 64, decoration: BoxDecoration(color: Colors.white.withOpacity(.12), borderRadius: BorderRadius.circular(19)), child: const Icon(Icons.toys_outlined, size: 34, color: KairooColors.turquoise)),
+        const SizedBox(height: 13), const Text('KAIROO', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: 3, fontSize: 21)),
+        const SizedBox(height: 5), const Text('Play, learn and grow together.', style: TextStyle(color: Colors.white70, fontSize: 12)),
+      ])),
+      const SectionTitle('Application'),
+      const SettingRow(icon: Icons.phone_android_outlined, title: 'KAIROO Parent', subtitle: 'Version 1.0.0 · local demo build'),
+      const SettingRow(icon: Icons.school_outlined, title: 'Product purpose', subtitle: 'A parent companion for a screen-free, voice-led educational robot.'),
+      const SectionTitle('Build status'),
+      const Surface(child: Text('This package includes the parent-facing app flows and local demonstration data. Real robot Bluetooth, Wi-Fi provisioning, voice/AI, cloud accounts, push notifications and production safety services still need to be integrated and tested.', style: TextStyle(fontSize: 12, height: 1.5))),
+      SettingRow(icon: Icons.help_outline, title: 'Help and support', subtitle: 'Read setup and troubleshooting guidance', onTap: () => context.push('/help-support')),
+      SettingRow(icon: Icons.privacy_tip_outlined, title: 'Privacy centre', subtitle: 'Review what this demo stores locally', onTap: () => context.push('/privacy')),
     ]),
   );
 }
